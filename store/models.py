@@ -349,7 +349,13 @@ class Article(models.Model):
         """Return URL thumbnail artikel secara aman — handle Cloudinary, local, maupun kosong."""
         if not self.thumbnail:
             return ''
-        val = str(self.thumbnail)
+        val = str(self.thumbnail).strip()
+        # Auto-perbaiki URL rusak satu slash (https:/ -> https://)
+        import re
+        if re.match(r'^https:/[^/]', val):
+            val = 'https://' + val[7:]
+        elif re.match(r'^http:/[^/]', val):
+            val = 'http://' + val[6:]
         if val.startswith(('http://', 'https://')):
             return val
         try:
@@ -458,8 +464,11 @@ class WebSetting(models.Model):
 
     def get_favicon_url(self):
         from django.templatetags.static import static
+        import re
         if self.favicon:
-            val = str(self.favicon)
+            val = str(self.favicon).strip()
+            if re.match(r'^https:/[^/]', val): val = 'https://' + val[7:]
+            elif re.match(r'^http:/[^/]', val): val = 'http://' + val[6:]
             if val.startswith(('http://', 'https://')):
                 return val
             try:
@@ -470,8 +479,11 @@ class WebSetting(models.Model):
 
     def get_logo_url(self):
         from django.templatetags.static import static
+        import re
         if self.logo:
-            val = str(self.logo)
+            val = str(self.logo).strip()
+            if re.match(r'^https:/[^/]', val): val = 'https://' + val[7:]
+            elif re.match(r'^http:/[^/]', val): val = 'http://' + val[6:]
             if val.startswith(('http://', 'https://')):
                 return val
             try:
@@ -481,8 +493,11 @@ class WebSetting(models.Model):
         return static('img/logo.png')
 
     def get_footer_logo_url(self):
+        import re
         if self.footer_logo:
-            val = str(self.footer_logo)
+            val = str(self.footer_logo).strip()
+            if re.match(r'^https:/[^/]', val): val = 'https://' + val[7:]
+            elif re.match(r'^http:/[^/]', val): val = 'http://' + val[6:]
             if val.startswith(('http://', 'https://')):
                 return val
             try:
