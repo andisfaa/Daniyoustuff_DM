@@ -1,3 +1,28 @@
+def generate_favicon_ico_from_field(image_field):
+    """Generate multi-resolution square favicon.ico (16, 32, 48, 64) from any uploaded image."""
+    import os
+    from PIL import Image
+    try:
+        if hasattr(image_field, 'path') and os.path.exists(image_field.path):
+            im = Image.open(image_field.path)
+            if im.mode != 'RGBA':
+                im = im.convert('RGBA')
+            max_dim = max(im.size)
+            square_im = Image.new('RGBA', (max_dim, max_dim), (255, 255, 255, 0))
+            offset = ((max_dim - im.size[0]) // 2, (max_dim - im.size[1]) // 2)
+            square_im.paste(im, offset)
+
+            out_dir = os.path.dirname(image_field.path)
+            os.makedirs(out_dir, exist_ok=True)
+            ico_dest = os.path.join(out_dir, 'favicon.ico')
+            square_im.resize((64, 64), Image.Resampling.LANCZOS).save(
+                ico_dest, format='ICO', sizes=[(16, 16), (32, 32), (48, 48), (64, 64)]
+            )
+            return ico_dest
+    except Exception as e:
+        print('Error generating favicon.ico:', e)
+    return None
+
 import json
 import os
 from django.shortcuts import render, redirect, get_object_or_404

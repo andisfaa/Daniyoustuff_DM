@@ -1,5 +1,5 @@
 {% load static store_extras %}
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -7,10 +7,12 @@
   <title>{% block title %}{{ web_settings.site_name }} — {{ web_settings.tagline }}{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{{ web_settings.meta_description }}{% endblock %}">
 
-  <!-- Favicon Dinamis -->
-  <link rel="icon" type="image/png" href="{{ web_settings.get_favicon_url }}">
-  <link rel="shortcut icon" href="{{ web_settings.get_favicon_url }}">
-  <link rel="apple-touch-icon" href="{{ web_settings.get_favicon_url }}">
+  <!-- Favicon Dinamis dengan Multi-Ukuran & Cache-Buster -->
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ web_settings.updated_at|date:'U' }}">
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v={{ web_settings.updated_at|date:'U' }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ web_settings.get_favicon_url }}?v={{ web_settings.updated_at|date:'U' }}">
+  <link rel="icon" type="image/png" sizes="128x128" href="{{ web_settings.get_favicon_url }}?v={{ web_settings.updated_at|date:'U' }}">
+  <link rel="apple-touch-icon" href="{{ web_settings.get_favicon_url }}?v={{ web_settings.updated_at|date:'U' }}">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

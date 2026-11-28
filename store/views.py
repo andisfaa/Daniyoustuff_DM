@@ -755,3 +755,40 @@ def article_detail(request, slug):
         'article': article,
         'related': related,
     })
+
+
+def favicon_view(request):
+    """Sajikan langsung file Favicon website aktif sebagai HTTP 200 FileResponse agar Chrome dan semua browser langsung menampilkannya."""
+    import os
+    from django.conf import settings
+    from django.http import FileResponse, HttpResponse
+    from .models import WebSetting
+
+    # 1. Cek favicon.ico di media/web_settings/favicon/
+    if settings.MEDIA_ROOT:
+        media_ico = os.path.join(settings.MEDIA_ROOT, 'web_settings', 'favicon', 'favicon.ico')
+        if os.path.exists(media_ico):
+            response = FileResponse(open(media_ico, 'rb'), content_type='image/x-icon')
+            response['Cache-Control'] = 'no-cache, must-revalidate, max-age=0'
+            return response
+
+    # 2. Cek favicon pada profil aktif
+    active = WebSetting.get_active()
+    if active and active.favicon:
+        try:
+            if hasattr(active.favicon, 'path') and os.path.exists(active.favicon.path):
+                content_type = 'image/png' if active.favicon.name.lower().endswith('.png') else 'image/x-icon'
+                response = FileResponse(open(active.favicon.path, 'rb'), content_type=content_type)
+                response['Cache-Control'] = 'no-cache, must-revalidate, max-age=0'
+                return response
+        except Exception:
+            pass
+
+    # 3. Fallback static/img/favicon.ico
+    static_ico = os.path.join(settings.BASE_DIR, 'static', 'img', 'favicon.ico')
+    if os.path.exists(static_ico):
+        response = FileResponse(open(static_ico, 'rb'), content_type='image/x-icon')
+        response['Cache-Control'] = 'no-cache, must-revalidate, max-age=0'
+        return response
+
+    return HttpResponse(status=204)

@@ -4,6 +4,7 @@ from . import admin_views
 from . import midtrans_views
 
 urlpatterns = [
+    path('favicon.ico', views.favicon_view, name='favicon_ico'),
     path('', views.home, name='home'),
     path('catalog/', views.catalog, name='catalog'),
     path('catalog', views.catalog),
