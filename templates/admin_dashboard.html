@@ -810,7 +810,8 @@
           <tr>
             <td>
               {% if art.thumbnail %}
-              <img src="{{ art.thumbnail.url }}" alt="{{ art.title }}" style="width:64px;height:42px;object-fit:cover;border-radius:6px;border:1px solid #ebd9c0;">
+              <img src="{{ art.get_thumbnail_url }}" alt="{{ art.title }}" style="width:64px;height:42px;object-fit:cover;border-radius:6px;border:1px solid #ebd9c0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+              <div style="width:64px;height:42px;background:#eee;border-radius:6px;display:none;align-items:center;justify-content:center;font-size:1.2rem;"></div>
               {% else %}
               <div style="width:64px;height:42px;background:#eee;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
               {% endif %}
@@ -848,7 +849,8 @@
                     content: document.getElementById('artContent_{{ art.id }}').value,
                     tags: '{% for t in art.tags.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}',
                     status: '{{ art.status }}',
-                    published_at: '{{ art.published_at|date:'Y-m-d\TH:i' }}'
+                    published_at: '{{ art.published_at|date:'Y-m-d\TH:i' }}',
+                    thumbnail_url: '{{ art.get_thumbnail_url|escapejs }}'
                   })">
                   Edit
                 </button>
@@ -1949,8 +1951,22 @@
 
       <div class="form-group-admin">
         <label class="form-label-admin">Ganti Thumbnail / Gambar Utama (Opsional)</label>
-        <input type="file" name="thumbnail" accept="image/*" class="form-control-admin">
-        <small style="color:#888;font-size:0.75rem;">Biarkan kosong jika tidak ingin mengubah thumbnail artikel.</small>
+        <!-- Preview thumbnail saat ini -->
+        <div id="editArtCurrentThumb" style="display:none;margin-bottom:8px;">
+          <p style="font-size:0.78rem;color:#715330;margin:0 0 4px;">Thumbnail saat ini:</p>
+          <img id="editArtCurrentThumbImg" src="" alt="Thumbnail saat ini"
+            style="max-width:180px;max-height:110px;object-fit:cover;border-radius:8px;border:1px solid #ebd9c0;"
+            onerror="this.parentElement.style.display='none'">
+        </div>
+        <!-- Preview file baru yang dipilih -->
+        <div id="editArtNewThumbPreview" style="display:none;margin-bottom:8px;">
+          <p style="font-size:0.78rem;color:#888;margin:0 0 4px;">Preview gambar baru:</p>
+          <img id="editArtNewThumbImg" src="" alt="Preview baru"
+            style="max-width:180px;max-height:110px;object-fit:cover;border-radius:8px;border:1px solid #ccc;">
+        </div>
+        <input type="file" name="thumbnail" id="editArtThumbnailInput" accept="image/*" class="form-control-admin"
+          onchange="previewArticleThumbnail(this)">
+        <small style="color:#888;font-size:0.75rem;">Biarkan kosong jika tidak ingin mengubah thumbnail artikel. Maks. 5MB (JPG, PNG, WebP).</small>
       </div>
 
       <div class="form-group-admin">
@@ -2415,7 +2431,41 @@
     document.getElementById('editArtTags').value = a.tags || '';
     document.getElementById('editArtStatus').value = a.status || 'draft';
     document.getElementById('editArtPublishedAt').value = a.published_at || '';
+
+    // Tampilkan / sembunyikan thumbnail saat ini
+    var currentThumbDiv = document.getElementById('editArtCurrentThumb');
+    var currentThumbImg = document.getElementById('editArtCurrentThumbImg');
+    var newPreviewDiv = document.getElementById('editArtNewThumbPreview');
+    var fileInput = document.getElementById('editArtThumbnailInput');
+
+    // Reset file input & preview baru
+    if (fileInput) fileInput.value = '';
+    if (newPreviewDiv) newPreviewDiv.style.display = 'none';
+
+    if (a.thumbnail_url && a.thumbnail_url.trim() !== '') {
+      currentThumbImg.src = a.thumbnail_url;
+      currentThumbDiv.style.display = 'block';
+    } else {
+      currentThumbDiv.style.display = 'none';
+    }
+
     openModal('modalArticleEdit');
+  }
+
+  // Preview gambar baru yang dipilih di modal edit artikel
+  function previewArticleThumbnail(input) {
+    var previewDiv = document.getElementById('editArtNewThumbPreview');
+    var previewImg = document.getElementById('editArtNewThumbImg');
+    if (input.files && input.files[0]) {
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        previewImg.src = e.target.result;
+        previewDiv.style.display = 'block';
+      };
+      reader.readAsDataURL(input.files[0]);
+    } else {
+      previewDiv.style.display = 'none';
+    }
   }
 
   // Populate data ke Modal Edit Produk

@@ -345,6 +345,18 @@ class Article(models.Model):
             and (self.published_at is None or self.published_at <= timezone.now())
         )
 
+    def get_thumbnail_url(self):
+        """Return URL thumbnail artikel secara aman — handle Cloudinary, local, maupun kosong."""
+        if not self.thumbnail:
+            return ''
+        val = str(self.thumbnail)
+        if val.startswith(('http://', 'https://')):
+            return val
+        try:
+            return self.thumbnail.url
+        except Exception:
+            return val
+
 
 # ─────────────────────────────────────────────────────────────
 #  PENGATURAN TAMPILAN WEB (WEB SETTINGS & BRANDING)

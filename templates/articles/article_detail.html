@@ -245,7 +245,7 @@
 
   <!-- Thumbnail -->
   {% if article.thumbnail %}
-  <img src="{{ article.thumbnail.url }}" alt="{{ article.title }}" class="article-thumb">
+  <img src="{{ article.get_thumbnail_url }}" alt="{{ article.title }}" class="article-thumb" onerror="this.style.display='none'">
   {% endif %}
 
   <!-- Title -->
@@ -296,7 +296,7 @@
     {% for rel in related %}
     <a href="{% url 'article_detail' rel.slug %}" class="related-card">
       {% if rel.thumbnail %}
-      <img src="{{ rel.thumbnail.url }}" alt="{{ rel.title }}" loading="lazy">
+      <img src="{{ rel.get_thumbnail_url }}" alt="{{ rel.title }}" loading="lazy" onerror="this.style.display='none'">
       {% else %}
       <div class="related-card__placeholder">📰</div>
       {% endif %}

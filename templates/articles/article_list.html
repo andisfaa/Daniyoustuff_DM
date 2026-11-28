@@ -232,7 +232,7 @@
     <div class="article-card">
       <!-- Thumbnail -->
       {% if article.thumbnail %}
-      <img src="{{ article.thumbnail.url }}" alt="{{ article.title }}" class="article-card__thumb" loading="lazy">
+      <img src="{{ article.get_thumbnail_url }}" alt="{{ article.title }}" class="article-card__thumb" loading="lazy" onerror="this.style.display='none'">
       {% else %}
       <div class="article-card__thumb-placeholder">📰</div>
       {% endif %}

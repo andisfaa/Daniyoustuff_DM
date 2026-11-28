@@ -257,10 +257,24 @@ def admin_article_save(request):
             article.published_at = timezone.now()
 
         # Handle Thumbnail file upload
-        if 'thumbnail' in request.FILES:
-            article.thumbnail = request.FILES['thumbnail']
+        thumbnail_file = request.FILES.get('thumbnail')
+        if thumbnail_file:
+            # Validasi ukuran file (maks 5MB) dan tipe file
+            allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+            if thumbnail_file.content_type not in allowed_types:
+                messages.error(request, f"Format gambar tidak didukung: {thumbnail_file.content_type}. Gunakan JPG, PNG, atau WebP.")
+                return redirect('/admin-dashboard/?tab=artikel')
+            if thumbnail_file.size > 5 * 1024 * 1024:
+                messages.error(request, "Ukuran gambar terlalu besar (maks 5MB). Kompres gambar terlebih dahulu.")
+                return redirect('/admin-dashboard/?tab=artikel')
+            article.thumbnail = thumbnail_file
 
-        article.save()
+        try:
+            article.save()
+        except Exception as e:
+            print(f'[ERROR] Gagal menyimpan artikel: {e}')
+            messages.error(request, f"Gagal menyimpan artikel: {str(e)}")
+            return redirect('/admin-dashboard/?tab=artikel')
 
         # Handle Tags
         if tags_input:
