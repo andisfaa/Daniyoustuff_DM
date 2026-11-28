@@ -345,3 +345,154 @@ class Article(models.Model):
             and (self.published_at is None or self.published_at <= timezone.now())
         )
 
+
+# ─────────────────────────────────────────────────────────────
+#  PENGATURAN TAMPILAN WEB (WEB SETTINGS & BRANDING)
+# ─────────────────────────────────────────────────────────────
+
+class WebSetting(models.Model):
+    """Pengaturan tampilan, branding, favicon, hero, kontak, dan tema website."""
+    name = models.CharField(max_length=100, default="Pengaturan Standar (Default)", verbose_name="Nama Profil Pengaturan")
+    is_active = models.BooleanField(default=True, verbose_name="Aktifkan Profil Ini")
+
+    # Identitas & Branding
+    site_name = models.CharField(max_length=100, default="DaniyouStuff.co", verbose_name="Nama Brand / Website")
+    tagline = models.CharField(max_length=200, default="Papan Akrilik Aesthetic di Makassar & Gowa", verbose_name="Tagline / Slogan")
+    meta_description = models.TextField(
+        default="Sewa papan akrilik aesthetic untuk wisuda, semhas, ulang tahun & momen spesialmu. Custom teks, warna beragam, antar-jemput.",
+        verbose_name="Meta Description (SEO)",
+        blank=True
+    )
+    favicon = models.ImageField(upload_to='web_settings/favicon/', blank=True, null=True, verbose_name="Favicon (.ico, .png, .jpg)")
+    logo = models.ImageField(upload_to='web_settings/logo/', blank=True, null=True, verbose_name="Logo Utama Website")
+    footer_logo = models.ImageField(upload_to='web_settings/footer_logo/', blank=True, null=True, verbose_name="Logo Footer (Opsional)")
+
+    # Hero Section
+    hero_badge = models.CharField(max_length=150, default="Papan Akrilik Aesthetic di Makassar & Gowa", verbose_name="Teks Badge Hero")
+    hero_title = models.CharField(max_length=200, default="Abadikan Momenmu Dengan Papan Akrilik Aesthetic", verbose_name="Judul Utama Hero")
+    hero_description = models.TextField(
+        default="Sewa papan akrilik premium dengan dekorasi bunga segar untuk wisuda, semhas, ulang tahun & momen spesialmu. Custom teks gratis!",
+        verbose_name="Deskripsi Hero"
+    )
+    hero_cta_text = models.CharField(max_length=60, default="Lihat Katalog", verbose_name="Teks Tombol Utama")
+    hero_cta_link = models.CharField(max_length=100, default="/catalog/", verbose_name="Link Tombol Utama")
+    hero_wa_text = models.CharField(max_length=60, default="Chat WhatsApp", verbose_name="Teks Tombol WhatsApp")
+
+    # Statistik Hero
+    stat_1_val = models.CharField(max_length=50, default="500+", verbose_name="Statistik 1 Nilai")
+    stat_1_lbl = models.CharField(max_length=100, default="Pelanggan Puas", verbose_name="Statistik 1 Label")
+    stat_2_val = models.CharField(max_length=50, default="1200+", verbose_name="Statistik 2 Nilai")
+    stat_2_lbl = models.CharField(max_length=100, default="Foto Diabadikan", verbose_name="Statistik 2 Label")
+    stat_3_val = models.CharField(max_length=50, default="4.9 ⭐", verbose_name="Statistik 3 Nilai")
+    stat_3_lbl = models.CharField(max_length=100, default="Rating", verbose_name="Statistik 3 Label")
+    stat_4_val = models.CharField(max_length=50, default="1+ Tahun", verbose_name="Statistik 4 Nilai")
+    stat_4_lbl = models.CharField(max_length=100, default="Melayani", verbose_name="Statistik 4 Label")
+
+    # Kontak & Media Sosial
+    whatsapp_number = models.CharField(max_length=40, default="+62 813-5694-2724", verbose_name="Nomor WhatsApp")
+    whatsapp_default_message = models.TextField(
+        default="Halo DaniyouStuff.co, saya ingin bertanya tentang sewa papan akrilik.",
+        verbose_name="Pesan Default WhatsApp"
+    )
+    instagram_username = models.CharField(max_length=100, default="daniyoustuff.co", verbose_name="Username Instagram")
+    instagram_url = models.CharField(max_length=200, default="https://instagram.com/daniyoustuff.co", verbose_name="URL Profil Instagram")
+    email_contact = models.CharField(max_length=100, default="admin@daniyoustuff.co", verbose_name="Email Kontak")
+    address = models.CharField(max_length=255, default="Makassar, Sulawesi Selatan", verbose_name="Alamat / Kota Operasional")
+    footer_description = models.TextField(
+        default="Spesialis papan akrilik aesthetic untuk momen spesialmu. Custom, elegan, dan berkualitas.",
+        verbose_name="Deskripsi Footer Singkat"
+    )
+
+    # Banner Pengumuman (Top Announcement Bar)
+    announcement_active = models.BooleanField(default=False, verbose_name="Aktifkan Banner Pengumuman")
+    announcement_text = models.CharField(
+        max_length=255, blank=True,
+        default="🎉 Promo Spesial Wisuda & Semhas! Diskon sewa 10% untuk pemesanan minggu ini.",
+        verbose_name="Teks Pengumuman"
+    )
+    announcement_link = models.CharField(max_length=200, blank=True, default="/catalog/", verbose_name="Link Pengumuman (Opsional)")
+
+    # Tema & Warna
+    primary_color = models.CharField(max_length=30, default="#715330", verbose_name="Warna Utama (Primary Brown)")
+    primary_hover = models.CharField(max_length=30, default="#543c22", verbose_name="Warna Utama Hover")
+    accent_color = models.CharField(max_length=30, default="#FAF7F2", verbose_name="Warna Latar (Cream)")
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Waktu Dibuat")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Waktu Diperbarui")
+
+    class Meta:
+        db_table = 'store_web_setting'
+        ordering = ['-is_active', '-updated_at']
+        verbose_name = 'Pengaturan Web'
+        verbose_name_plural = 'Daftar Pengaturan Web'
+
+    def __str__(self):
+        status = " [Aktif]" if self.is_active else ""
+        return f"{self.name}{status}"
+
+    def save(self, *args, **kwargs):
+        if self.is_active:
+            # Pastikan hanya satu profil yang aktif
+            WebSetting.objects.filter(is_active=True).exclude(pk=self.pk).update(is_active=False)
+        super().save(*args, **kwargs)
+
+    @property
+    def whatsapp_number_clean(self):
+        import re
+        num = re.sub(r'[^0-9]', '', self.whatsapp_number or '')
+        if num.startswith('0'):
+            num = '62' + num[1:]
+        return num or '6281356942724'
+
+    def get_favicon_url(self):
+        from django.templatetags.static import static
+        if self.favicon:
+            val = str(self.favicon)
+            if val.startswith(('http://', 'https://')):
+                return val
+            try:
+                return self.favicon.url
+            except Exception:
+                return val
+        return static('img/logo.png')
+
+    def get_logo_url(self):
+        from django.templatetags.static import static
+        if self.logo:
+            val = str(self.logo)
+            if val.startswith(('http://', 'https://')):
+                return val
+            try:
+                return self.logo.url
+            except Exception:
+                return val
+        return static('img/logo.png')
+
+    def get_footer_logo_url(self):
+        if self.footer_logo:
+            val = str(self.footer_logo)
+            if val.startswith(('http://', 'https://')):
+                return val
+            try:
+                return self.footer_logo.url
+            except Exception:
+                return val
+        return self.get_logo_url()
+
+    @classmethod
+    def get_active(cls):
+        """Ambil pengaturan aktif. Jika belum ada di DB, buat pengaturan default otomatis."""
+        try:
+            setting = cls.objects.filter(is_active=True).first()
+            if not setting:
+                setting = cls.objects.first()
+            if not setting:
+                setting = cls.objects.create(
+                    name="Pengaturan Standar (Default)",
+                    is_active=True
+                )
+            return setting
+        except Exception:
+            # Fallback in-memory instance jika tabel belum dimigrasikan
+            return cls(name="Pengaturan Standar (Default)", is_active=True)
+

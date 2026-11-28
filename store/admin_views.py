@@ -14,7 +14,7 @@ from .models import (
     Product, ProductImage, ProductVariant,
     Order, OrderItem, UserProfile,
     Testimonial, GalleryItem,
-    Article, ArticleTag
+    Article, ArticleTag, WebSetting
 )
 
 
@@ -52,6 +52,8 @@ def admin_dashboard(request):
     total_testimonials = Testimonial.objects.count()
     total_gallery = GalleryItem.objects.count()
     total_users = User.objects.count()
+    total_web_settings = WebSetting.objects.count()
+    active_web_setting = WebSetting.get_active()
 
     context = {
         'active_tab': tab,
@@ -70,6 +72,9 @@ def admin_dashboard(request):
         'total_testimonials': total_testimonials,
         'total_gallery': total_gallery,
         'total_users': total_users,
+        'total_web_settings': total_web_settings,
+        'active_web_setting': active_web_setting,
+        'web_settings_list': WebSetting.objects.all().order_by('-is_active', '-updated_at'),
         'recent_orders': Order.objects.all().order_by('-created_at')[:8],
         'recent_articles': Article.objects.all().order_by('-created_at')[:5],
     }
@@ -580,3 +585,125 @@ def admin_user_delete(request, user_id):
         messages.success(request, f"Pengguna '{username}' berhasil dihapus dari sistem.")
 
     return redirect('/admin-dashboard/?tab=pengguna')
+
+
+# ─────────────────────────────────────────────────────────────
+#  AKSI PENGATURAN WEB (CRUD SETTINGS & BRANDING)
+# ─────────────────────────────────────────────────────────────
+
+@staff_required
+def admin_web_setting_save(request):
+    """Simpan perubahan atau buat profil pengaturan web baru (Create & Update)."""
+    if request.method == 'POST':
+        setting_id = request.POST.get('setting_id', '').strip()
+        is_new = not bool(setting_id)
+
+        if setting_id:
+            setting = get_object_or_404(WebSetting, id=setting_id)
+        else:
+            setting = WebSetting()
+
+        # Profil & Identitas
+        setting.name = request.POST.get('name', 'Pengaturan Web').strip() or 'Pengaturan Web'
+        if 'is_active' in request.POST or is_new:
+            setting.is_active = ('is_active' in request.POST) or (is_new and WebSetting.objects.count() == 0)
+
+        setting.site_name = request.POST.get('site_name', 'DaniyouStuff.co').strip() or 'DaniyouStuff.co'
+        setting.tagline = request.POST.get('tagline', '').strip()
+        setting.meta_description = request.POST.get('meta_description', '').strip()
+
+        # Hero Section
+        setting.hero_badge = request.POST.get('hero_badge', '').strip()
+        setting.hero_title = request.POST.get('hero_title', '').strip()
+        setting.hero_description = request.POST.get('hero_description', '').strip()
+        setting.hero_cta_text = request.POST.get('hero_cta_text', 'Lihat Katalog').strip() or 'Lihat Katalog'
+        setting.hero_cta_link = request.POST.get('hero_cta_link', '/catalog/').strip() or '/catalog/'
+        setting.hero_wa_text = request.POST.get('hero_wa_text', 'Chat WhatsApp').strip() or 'Chat WhatsApp'
+
+        # Statistik Hero
+        setting.stat_1_val = request.POST.get('stat_1_val', '500+').strip()
+        setting.stat_1_lbl = request.POST.get('stat_1_lbl', 'Pelanggan Puas').strip()
+        setting.stat_2_val = request.POST.get('stat_2_val', '1200+').strip()
+        setting.stat_2_lbl = request.POST.get('stat_2_lbl', 'Foto Diabadikan').strip()
+        setting.stat_3_val = request.POST.get('stat_3_val', '4.9 ⭐').strip()
+        setting.stat_3_lbl = request.POST.get('stat_3_lbl', 'Rating').strip()
+        setting.stat_4_val = request.POST.get('stat_4_val', '1+ Tahun').strip()
+        setting.stat_4_lbl = request.POST.get('stat_4_lbl', 'Melayani').strip()
+
+        # Kontak & Social Media
+        setting.whatsapp_number = request.POST.get('whatsapp_number', '').strip() or '+62 813-5694-2724'
+        setting.whatsapp_default_message = request.POST.get('whatsapp_default_message', '').strip()
+        setting.instagram_username = request.POST.get('instagram_username', '').strip()
+        setting.instagram_url = request.POST.get('instagram_url', '').strip()
+        setting.email_contact = request.POST.get('email_contact', '').strip()
+        setting.address = request.POST.get('address', '').strip()
+        setting.footer_description = request.POST.get('footer_description', '').strip()
+
+        # Banner Pengumuman
+        setting.announcement_active = ('announcement_active' in request.POST)
+        setting.announcement_text = request.POST.get('announcement_text', '').strip()
+        setting.announcement_link = request.POST.get('announcement_link', '').strip()
+
+        # Tema & Warna
+        setting.primary_color = request.POST.get('primary_color', '#715330').strip() or '#715330'
+        setting.primary_hover = request.POST.get('primary_hover', '#543c22').strip() or '#543c22'
+        setting.accent_color = request.POST.get('accent_color', '#FAF7F2').strip() or '#FAF7F2'
+
+        # Upload Media / Gambar (Favicon, Logo, Footer Logo)
+        if 'favicon' in request.FILES:
+            setting.favicon = request.FILES['favicon']
+        elif request.POST.get('remove_favicon') == '1':
+            setting.favicon = None
+
+        if 'logo' in request.FILES:
+            setting.logo = request.FILES['logo']
+        elif request.POST.get('remove_logo') == '1':
+            setting.logo = None
+
+        if 'footer_logo' in request.FILES:
+            setting.footer_logo = request.FILES['footer_logo']
+        elif request.POST.get('remove_footer_logo') == '1':
+            setting.footer_logo = None
+
+        setting.save()
+        action_word = "dibuat" if is_new else "diperbarui"
+        messages.success(request, f"Pengaturan web '{setting.name}' berhasil {action_word}!")
+
+    return redirect('/admin-dashboard/?tab=pengaturan')
+
+
+@staff_required
+def admin_web_setting_activate(request, setting_id):
+    """Aktifkan profil pengaturan web tertentu."""
+    if request.method == 'POST':
+        setting = get_object_or_404(WebSetting, id=setting_id)
+        setting.is_active = True
+        setting.save()
+        messages.success(request, f"Profil pengaturan '{setting.name}' sekarang telah aktif di seluruh website!")
+    return redirect('/admin-dashboard/?tab=pengaturan')
+
+
+@staff_required
+def admin_web_setting_delete(request, setting_id):
+    """Hapus profil pengaturan web (Delete)."""
+    if request.method == 'POST':
+        setting = get_object_or_404(WebSetting, id=setting_id)
+
+        if WebSetting.objects.count() <= 1:
+            messages.error(request, "Tidak dapat menghapus satu-satunya profil pengaturan web. Minimal harus ada 1 profil tersisa.")
+            return redirect('/admin-dashboard/?tab=pengaturan')
+
+        was_active = setting.is_active
+        name = setting.name
+        setting.delete()
+
+        # Jika yang dihapus sedang aktif, aktifkan profil pertama yang ada
+        if was_active:
+            fallback = WebSetting.objects.first()
+            if fallback:
+                fallback.is_active = True
+                fallback.save()
+
+        messages.success(request, f"Profil pengaturan '{name}' berhasil dihapus.")
+
+    return redirect('/admin-dashboard/?tab=pengaturan')

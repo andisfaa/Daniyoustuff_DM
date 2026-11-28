@@ -14,3 +14,4 @@ class SafeMediaCloudinaryStorage(MediaCloudinaryStorage):
         if name_str.startswith(('http://', 'https://')):
             return name_str
         return super().url(name)
+

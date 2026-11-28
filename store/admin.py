@@ -6,7 +6,7 @@ from .models import (
     Product, ProductImage, ProductVariant,
     Order, OrderItem, UserProfile,
     Testimonial, GalleryItem,
-    ArticleTag, Article
+    ArticleTag, Article, WebSetting
 )
 
 
@@ -244,6 +244,13 @@ class ArticleAdmin(admin.ModelAdmin):
             )
         return format_html('<span style="color:#aaa;font-style:italic;">Belum ada thumbnail</span>')
     thumbnail_preview.short_description = 'Pratinjau Thumbnail'
+
+
+@admin.register(WebSetting)
+class WebSettingAdmin(admin.ModelAdmin):
+    list_display = ['name', 'site_name', 'is_active', 'whatsapp_number', 'updated_at']
+    list_filter = ['is_active']
+    search_fields = ['name', 'site_name', 'tagline']
 
 
 admin.site.site_header = "DaniyouStuff.co — Panel Admin"

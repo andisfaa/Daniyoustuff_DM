@@ -63,6 +63,9 @@ urlpatterns = [
     path('admin-dashboard/gallery/<int:item_id>/delete/', admin_views.admin_gallery_delete, name='admin_gallery_delete'),
     path('admin-dashboard/user/save/', admin_views.admin_user_save, name='admin_user_save'),
     path('admin-dashboard/user/<int:user_id>/delete/', admin_views.admin_user_delete, name='admin_user_delete'),
+    path('admin-dashboard/setting/save/', admin_views.admin_web_setting_save, name='admin_web_setting_save'),
+    path('admin-dashboard/setting/<int:setting_id>/activate/', admin_views.admin_web_setting_activate, name='admin_web_setting_activate'),
+    path('admin-dashboard/setting/<int:setting_id>/delete/', admin_views.admin_web_setting_delete, name='admin_web_setting_delete'),
 
     # ── Artikel / Blog ─────────────────────────────────────────
     path('artikel/', views.article_list, name='article_list'),
